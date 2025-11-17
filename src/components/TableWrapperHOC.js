@@ -122,17 +122,37 @@ const TableWrapper = ({ title, colorClass, columns, data, loading }) => {
      * @type {Array<Object>}
      */
     const sortedData = useMemo(() => {
-        if (!sortConfig.field) return filteredData;
-        return [...filteredData].sort((a, b) => {
-            const valA = a[sortConfig.field];
-            const valB = b[sortConfig.field];
-            if (valA === valB) return 0;
-            if (sortConfig.direction === 'asc') {
-                return valA > valB ? 1 : -1;
-            }
-            return valA < valB ? 1 : -1;
-        });
-    }, [filteredData, sortConfig]);
+    if (!sortConfig.field) return filteredData;
+
+    return [...filteredData].sort((a, b) => {
+        const valA = a[sortConfig.field];
+        const valB = b[sortConfig.field];
+
+        // for date sorting
+        const isDateA = !isNaN(Date.parse(valA));
+        const isDateB = !isNaN(Date.parse(valB));
+        if (isDateA && isDateB) {
+            const dateA = new Date(valA);
+            const dateB = new Date(valB);
+
+            return sortConfig.direction === "asc"
+                ? dateA - dateB
+                : dateB - dateA;
+        }
+        // For Number Sorting
+        if (typeof valA === "number" && typeof valB === "number") {
+            return sortConfig.direction === "asc" ? valA - valB : valB - valA;
+        }
+        // for string sortings
+        const strA = String(valA).toLowerCase();
+        const strB = String(valB).toLowerCase();
+        if (strA === strB) return 0;
+        if (sortConfig.direction === "asc") {
+            return strA > strB ? 1 : -1;
+        }
+        return strA < strB ? 1 : -1;
+    });
+}, [filteredData, sortConfig]);
 
     /**
      * Handles page navigation
